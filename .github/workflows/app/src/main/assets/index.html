@@ -93,15 +93,16 @@
 </div>
 
 <script>
-const BASE = "https://raw.githubusercontent.com/Haroon07-sys/zepix/main/data/";
+const ZEPIX_BASE = "https://raw.githubusercontent.com/Haroon07-sys/zepix/main/data/";
+const IPTV_ORG_BASE = "https://iptv-org.github.io/iptv/countries/";
+
 const COUNTRIES = [
   ["in","India"],["us","United States"],["gb","United Kingdom"],["ca","Canada"],["au","Australia"],
-  ["ar","Argentina"],["at","Austria"],["br","Brazil"],["de","Germany"],["es","Spain"],
-  ["fr","France"],["it","Italy"],["jp","Japan"],["kr","South Korea"],["mx","Mexico"],
-  ["nl","Netherlands"],["nz","New Zealand"],["pk","Pakistan"],["pt","Portugal"],["ro","Romania"],
-  ["ru","Russia"],["se","Sweden"],["sg","Singapore"],["tr","Turkey"],["ua","Ukraine"],
-  ["ad","Andorra"],["ag","Antigua"],["al","Albania"],["am","Armenia"],["ao","Angola"],
-  ["aw","Aruba"],["az","Azerbaijan"]
+  ["ae","UAE"],["ar","Argentina"],["at","Austria"],["br","Brazil"],["de","Germany"],
+  ["es","Spain"],["fr","France"],["it","Italy"],["jp","Japan"],["kr","South Korea"],
+  ["mx","Mexico"],["my","Malaysia"],["nl","Netherlands"],["nz","New Zealand"],["pk","Pakistan"],
+  ["pt","Portugal"],["ro","Romania"],["ru","Russia"],["sa","Saudi Arabia"],["se","Sweden"],
+  ["sg","Singapore"],["tr","Turkey"],["ua","Ukraine"]
 ];
 
 let allChannels = [], activeCat = "All", currentHls = null, activeStreams = [], streamIdx = 0, hudTimer = null;
@@ -120,18 +121,48 @@ countrySel.onchange = () => {
 
 document.getElementById("search").oninput = render;
 
+function parseM3U(text) {
+  const lines = text.split(/\r?\n/);
+  const list = [];
+  let cur = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.startsWith("#EXTINF:")) {
+      const logo = (line.match(/tvg-logo="([^"]*)"/) || [])[1] || "";
+      const cat = (line.match(/group-title="([^"]*)"/) || [])[1] || "General";
+      const name = line.split(",").slice(1).join(",").trim() || "Unknown";
+      const q = (name.match(/\((1080p|720p|576p|480p|360p)\)/i) || [])[1] || "";
+      cur = { n: name.replace(/\s*\([^)]*\)/g, "").trim(), c: cat.split(";")[0] || "General", l: logo, q, s: [] };
+    } else if (cur && line && !line.startsWith("#")) {
+      cur.s.push(line);
+      list.push(cur);
+      cur = null;
+    }
+  }
+  return list;
+}
+
 async function loadCountry(code) {
   document.getElementById("grid").innerHTML = "";
   document.getElementById("status").textContent = "Loading channels...";
+  allChannels = [];
   try {
-    const res = await fetch(BASE + code + ".json");
-    if (!res.ok) throw new Error("Not found");
-    allChannels = await res.json();
+    // Try iptv-org first (covers India, UK, and all countries reliably)
+    const m3uRes = await fetch(IPTV_ORG_BASE + code + ".m3u");
+    if (m3uRes.ok) {
+      allChannels = parseM3U(await m3uRes.text());
+    }
+    // Fallback to Zepix JSON if needed
+    if (!allChannels.length) {
+      const zRes = await fetch(ZEPIX_BASE + code + ".json");
+      if (zRes.ok) allChannels = await zRes.json();
+    }
+    if (!allChannels.length) throw new Error("Empty");
     activeCat = "All";
     buildCategories();
     render();
   } catch (e) {
-    document.getElementById("status").textContent = "Could not load channels for this country.";
+    document.getElementById("status").textContent = "Could not load channels. Check your internet connection.";
   }
 }
 
