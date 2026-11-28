@@ -4,164 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>OffAir</title>
+<link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
-<style>
-  :root {
-    --bg: #07070a;
-    --surface: #121217;
-    --surface-2: #1a1a22;
-    --border: rgba(255,255,255,0.08);
-    --accent: #ef4444;
-    --accent-glow: rgba(239,68,68,0.35);
-    --text: #f4f4f6;
-    --muted: #8e8e9a;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    background: var(--bg);
-    background-image: radial-gradient(circle at 50% -10%, rgba(239,68,68,0.14), transparent 45%);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding-bottom: 92px;
-    min-height: 100vh;
-  }
-
-  /* Header */
-  header {
-    position: sticky; top: 0; z-index: 20;
-    background: rgba(7,7,10,0.82);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    padding: 14px 16px 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-  .brand { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 900; letter-spacing: 1px; }
-  .dot {
-    width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
-    box-shadow: 0 0 12px var(--accent); animation: pulse 2s infinite;
-  }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-
-  .country-select {
-    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; outline: none; max-width: 165px;
-  }
-  .search-wrap { position: relative; margin-bottom: 12px; }
-  .search-wrap input {
-    width: 100%; background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); border-radius: 14px;
-    padding: 11px 14px 11px 38px; font-size: 14px; outline: none;
-    transition: border-color 0.2s;
-  }
-  .search-wrap input:focus { border-color: rgba(239,68,68,0.5); }
-  .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
-
-  .cats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-  .cats::-webkit-scrollbar { display: none; }
-  .pill {
-    flex: 0 0 auto; padding: 7px 15px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    background: var(--surface); color: var(--muted); border: 1px solid var(--border);
-    transition: all 0.15s;
-  }
-  .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 14px var(--accent-glow); }
-
-  /* Grid & Cards */
-  .section-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 14px 16px 2px; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px;
-  }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 16px; }
-  .card {
-    min-width: 0; position: relative;
-    background: linear-gradient(160deg, var(--surface-2), var(--surface));
-    border: 1px solid var(--border); border-radius: 18px;
-    padding: 12px; display: flex; flex-direction: column; gap: 9px;
-    transition: transform 0.12s, border-color 0.15s;
-  }
-  .card:active { transform: scale(0.96); border-color: rgba(239,68,68,0.4); }
-  .fav-btn {
-    position: absolute; top: 8px; right: 8px; z-index: 2;
-    width: 30px; height: 30px; border-radius: 50%; border: none;
-    background: rgba(7,7,10,0.65); backdrop-filter: blur(6px);
-    color: var(--muted); font-size: 14px; display: flex; align-items: center; justify-content: center;
-  }
-  .fav-btn.saved { color: var(--accent); }
-  .logo-wrap {
-    width: 100%; height: 68px; display: flex; align-items: center; justify-content: center;
-    background: rgba(255,255,255,0.03); border-radius: 12px; padding: 10px; overflow: hidden;
-  }
-  .logo-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
-  .name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .meta span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .badge { background: rgba(239,68,68,0.16); color: #fca5a5; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; flex-shrink: 0; }
-  .status { text-align: center; padding: 60px 24px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-
-  /* Floating Bottom Nav */
-  .bottom-nav {
-    position: fixed; bottom: 14px; left: 16px; right: 16px; z-index: 30;
-    background: rgba(18,18,23,0.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border); border-radius: 22px;
-    display: flex; justify-content: space-around; padding: 8px 6px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.6);
-  }
-  .nav-item {
-    flex: 1; background: none; border: none; color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    font-size: 11px; font-weight: 600; padding: 6px 0; border-radius: 16px;
-    transition: color 0.15s, background 0.15s;
-  }
-  .nav-item .ico { font-size: 17px; }
-  .nav-item.active { color: #fff; background: rgba(239,68,68,0.18); }
-  .nav-item.active .ico { color: var(--accent); }
-
-  /* Fullscreen Landscape Player */
-  #playerOverlay {
-    position: fixed; inset: 0; z-index: 999; background: #000;
-    display: none; align-items: center; justify-content: center;
-  }
-  #playerOverlay.open { display: flex; }
-  video { width: 100vw; height: 100vh; object-fit: contain; background: #000; }
-  video.fill { object-fit: cover; }
-
-  .spinner {
-    position: absolute; width: 42px; height: 42px; border-radius: 50%;
-    border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--accent);
-    animation: spin 0.8s linear infinite; display: none;
-  }
-  .spinner.show { display: block; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .hud {
-    position: absolute; inset: 0; pointer-events: none;
-    display: flex; flex-direction: column; justify-content: space-between;
-    transition: opacity 0.25s;
-  }
-  .hud.hidden { opacity: 0; }
-  .hud-top, .hud-bottom {
-    pointer-events: auto; padding: 16px 22px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .hud.hidden .hud-top, .hud.hidden .hud-bottom { pointer-events: none; }
-  .hud-top { background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); }
-  .hud-bottom { background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); }
-  .hud-group { display: flex; align-items: center; gap: 8px; }
-  .hud-title { font-size: 16px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hud-btn {
-    background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 12px; padding: 8px 13px; font-size: 13px; font-weight: 600;
-    backdrop-filter: blur(10px);
-  }
-  .hud-btn.active { background: var(--accent); border-color: var(--accent); }
-</style>
 </head>
 <body>
 
 <header>
   <div class="top-row">
     <div class="brand"><span class="dot"></span>OFFAIR</div>
-    <select id="countrySelect" class="country-select"></select>
+    <div class="top-actions">
+      <select id="countrySelect" class="country-select"></select>
+      <button class="add-btn" onclick="openAddModal()">+ Add</button>
+    </div>
   </div>
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
@@ -171,27 +25,47 @@
 </header>
 
 <div class="section-bar">
-  <span id="viewTitle">Channels</span>
+  <span id="viewTitle">Saved Favorites</span>
   <span id="viewCount"></span>
 </div>
 <div id="grid" class="grid"></div>
-<div id="status" class="status">Loading channels...</div>
+<div id="status" class="status"></div>
 
 <nav class="bottom-nav">
-  <button class="nav-item active" data-tab="browse" onclick="switchTab('browse')">
-    <span class="ico">📺</span><span>Browse</span>
-  </button>
-  <button class="nav-item" data-tab="favs" onclick="switchTab('favs')">
+  <button class="nav-item active" data-tab="favs" onclick="switchTab('favs')">
     <span class="ico">♥</span><span>Favorites</span>
+  </button>
+  <button class="nav-item" data-tab="browse" onclick="switchTab('browse')">
+    <span class="ico">📺</span><span>Browse</span>
   </button>
   <button class="nav-item" data-tab="recent" onclick="switchTab('recent')">
     <span class="ico">🕒</span><span>Recent</span>
   </button>
 </nav>
 
+<div id="addModal" onclick="if(event.target===this) closeAddModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>Add IPTV Playlist or Link</span>
+      <button class="hud-btn" style="padding:4px 10px" onclick="closeAddModal()">✕</button>
+    </div>
+    <input id="customName" type="text" placeholder="Name (e.g. My Playlist or Channel)">
+    <input id="customUrl" type="url" placeholder="Paste .m3u, GitHub link, or .m3u8 URL">
+    <div class="modal-row">
+      <button class="btn-primary" onclick="addCustomUrl()">Add URL / Link</button>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--muted)">— OR UPLOAD LOCAL FILE —</div>
+    <label class="file-label">
+      📂 Tap to pick a .m3u / .m3u8 file from phone
+      <input id="m3uFile" type="file" accept=".m3u,.m3u8,text/plain" style="display:none" onchange="importLocalFile(this)">
+    </label>
+  </div>
+</div>
+
 <div id="playerOverlay">
   <video id="video" playsinline autoplay></video>
   <div id="spinner" class="spinner"></div>
+
   <div class="hud" id="hud">
     <div class="hud-top">
       <div class="hud-group" style="min-width:0">
@@ -200,6 +74,7 @@
       </div>
       <div class="hud-group">
         <button class="hud-btn" id="hudFavBtn" onclick="toggleCurrentFav()">♡</button>
+        <button class="hud-btn" id="lockBtn" onclick="setLock(true)">🔓 Lock</button>
         <button class="hud-btn" id="sleepBtn" onclick="cycleSleep()">⏱ Off</button>
       </div>
     </div>
@@ -209,286 +84,18 @@
         <button class="hud-btn" onclick="zap(1)">Next ⏭</button>
       </div>
       <div class="hud-group">
+        <button class="hud-btn" id="qualBtn" style="display:none" onclick="cycleQuality()">HD</button>
         <button class="hud-btn" id="switchStreamBtn" style="display:none" onclick="nextStream()">Server</button>
         <button class="hud-btn" id="fitBtn" onclick="toggleFit()">Fit</button>
       </div>
     </div>
   </div>
+
+  <div id="lockShield" onclick="revealUnlock()">
+    <button id="unlockBtn" onclick="event.stopPropagation(); setLock(false)">🔒 Tap to Unlock</button>
+  </div>
 </div>
 
-<script>
-const ZEPIX_BASE = "https://raw.githubusercontent.com/Haroon07-sys/zepix/main/data/";
-const IPTV_ORG_BASE = "https://iptv-org.github.io/iptv/countries/";
-const COUNTRIES = [
-  ["in","India"],["us","United States"],["gb","United Kingdom"],["ca","Canada"],["au","Australia"],
-  ["ae","UAE"],["ar","Argentina"],["at","Austria"],["br","Brazil"],["de","Germany"],
-  ["es","Spain"],["fr","France"],["it","Italy"],["jp","Japan"],["kr","South Korea"],
-  ["mx","Mexico"],["my","Malaysia"],["nl","Netherlands"],["nz","New Zealand"],["pk","Pakistan"],
-  ["pt","Portugal"],["ro","Romania"],["ru","Russia"],["sa","Saudi Arabia"],["se","Sweden"],
-  ["sg","Singapore"],["tr","Turkey"],["ua","Ukraine"]
-];
-
-let allChannels = [], visibleList = [], activeTab = "browse", activeCat = "All";
-let currentHls = null, activeChannel = null, activeIdx = -1, activeStreams = [], streamIdx = 0;
-let hudTimer = null, sleepTimer = null, sleepMins = 0, isFill = false;
-
-let favs = JSON.parse(localStorage.getItem("offair_favs") || "[]");
-let recents = JSON.parse(localStorage.getItem("offair_recent") || "[]");
-
-const countrySel = document.getElementById("countrySelect");
-COUNTRIES.forEach(([code, name]) => {
-  const o = document.createElement("option");
-  o.value = code; o.textContent = name;
-  countrySel.appendChild(o);
-});
-countrySel.value = localStorage.getItem("offair_country") || "in";
-countrySel.onchange = () => {
-  localStorage.setItem("offair_country", countrySel.value);
-  loadCountry(countrySel.value);
-};
-document.getElementById("search").oninput = render;
-
-function parseM3U(text) {
-  const lines = text.split(/\r?\n/);
-  const list = [];
-  let cur = null;
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (line.startsWith("#EXTINF:")) {
-      const logo = (line.match(/tvg-logo="([^"]*)"/) || [])[1] || "";
-      const cat = (line.match(/group-title="([^"]*)"/) || [])[1] || "General";
-      const name = line.slice(line.lastIndexOf(",") + 1).trim() || "Unknown";
-      const q = (name.match(/\((1080p|720p|576p|480p|360p)\)/i) || [])[1] || "";
-      cur = { n: name.replace(/\s*\([^)]*\)/g, "").trim(), c: cat.split(";")[0] || "General", l: logo, q, s: [] };
-    } else if (cur && line && !line.startsWith("#")) {
-      cur.s.push(line);
-      list.push(cur);
-      cur = null;
-    }
-  }
-  return list;
-}
-
-async function loadCountry(code) {
-  document.getElementById("grid").innerHTML = "";
-  document.getElementById("status").textContent = "Loading channels...";
-  allChannels = [];
-  try {
-    const m3uRes = await fetch(IPTV_ORG_BASE + code + ".m3u");
-    if (m3uRes.ok) allChannels = parseM3U(await m3uRes.text());
-    if (!allChannels.length) {
-      const zRes = await fetch(ZEPIX_BASE + code + ".json");
-      if (zRes.ok) allChannels = await zRes.json();
-    }
-    if (!allChannels.length) throw new Error("Empty");
-    activeCat = "All";
-    buildCategories();
-    render();
-  } catch (e) {
-    document.getElementById("status").textContent = "Could not load channels. Check your internet connection.";
-  }
-}
-
-function buildCategories() {
-  const bar = document.getElementById("catBar");
-  if (activeTab !== "browse") { bar.style.display = "none"; return; }
-  bar.style.display = "flex";
-  const cats = ["All", ...new Set(allChannels.map(c => c.c).filter(Boolean))];
-  bar.innerHTML = "";
-  cats.forEach(cat => {
-    const b = document.createElement("button");
-    b.className = "pill" + (cat === activeCat ? " active" : "");
-    b.textContent = cat;
-    b.onclick = () => { activeCat = cat; buildCategories(); render(); };
-    bar.appendChild(b);
-  });
-}
-
-function switchTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.tab === tab));
-  buildCategories();
-  render();
-}
-
-function isFav(ch) { return favs.some(f => f.s[0] === ch.s[0]); }
-function toggleFav(ch, e) {
-  if (e) e.stopPropagation();
-  if (isFav(ch)) favs = favs.filter(f => f.s[0] !== ch.s[0]);
-  else favs.unshift(ch);
-  localStorage.setItem("offair_favs", JSON.stringify(favs));
-  render();
-  updateHudFav();
-}
-function addRecent(ch) {
-  recents = recents.filter(r => r.s[0] !== ch.s[0]);
-  recents.unshift(ch);
-  recents = recents.slice(0, 20);
-  localStorage.setItem("offair_recent", JSON.stringify(recents));
-}
-
-function render() {
-  const q = document.getElementById("search").value.trim().toLowerCase();
-  const source = activeTab === "favs" ? favs : activeTab === "recent" ? recents : allChannels;
-  document.getElementById("viewTitle").textContent =
-    activeTab === "favs" ? "Saved Favorites" : activeTab === "recent" ? "Recently Watched" : "Live Channels";
-
-  visibleList = source.filter(ch => {
-    const matchCat = activeTab !== "browse" || activeCat === "All" || ch.c === activeCat;
-    const matchQ = !q || (ch.n || "").toLowerCase().includes(q);
-    return matchCat && matchQ && ch.s && ch.s.length;
-  });
-
-  document.getElementById("viewCount").textContent = visibleList.length ? `${visibleList.length} channels` : "";
-  const grid = document.getElementById("grid");
-  const status = document.getElementById("status");
-  grid.innerHTML = "";
-
-  if (!visibleList.length) {
-    status.textContent = activeTab === "favs" ? "No favorites yet. Tap ♥ on any channel to save it."
-      : activeTab === "recent" ? "Channels you watch will appear here."
-      : "No channels found.";
-    return;
-  }
-  status.textContent = "";
-
-  visibleList.slice(0, 300).forEach((ch, idx) => {
-    const card = document.createElement("div");
-    card.className = "card";
-    const logo = ch.l || (ch.l2 && ch.l2[0]) || "";
-    const saved = isFav(ch);
-    card.innerHTML = `
-      <button class="fav-btn ${saved ? "saved" : ""}">${saved ? "♥" : "♡"}</button>
-      <div class="logo-wrap">${logo ? `<img src="${logo}" loading="lazy" onerror="this.style.display='none'">` : `<span style="font-size:24px">📺</span>`}</div>
-      <div class="name">${ch.n}</div>
-      <div class="meta"><span>${ch.c || "TV"}</span>${ch.q ? `<span class="badge">${ch.q}</span>` : ""}</div>
-    `;
-    card.querySelector(".fav-btn").onclick = (e) => toggleFav(ch, e);
-    card.onclick = () => openPlayer(idx);
-    grid.appendChild(card);
-  });
-}
-
-function openPlayer(idx) {
-  activeIdx = idx;
-  activeChannel = visibleList[idx];
-  if (!activeChannel) return;
-  addRecent(activeChannel);
-  activeStreams = activeChannel.s;
-  streamIdx = 0;
-  document.getElementById("hudTitle").textContent = activeChannel.n;
-  document.getElementById("switchStreamBtn").style.display = activeStreams.length > 1 ? "block" : "none";
-  updateHudFav();
-  document.getElementById("playerOverlay").classList.add("open");
-  if (window.AndroidBridge) window.AndroidBridge.enterFullscreen();
-  playStream(activeStreams[0]);
-  showHud();
-}
-
-function playStream(url) {
-  const video = document.getElementById("video");
-  const spinner = document.getElementById("spinner");
-  spinner.classList.add("show");
-  video.onplaying = () => spinner.classList.remove("show");
-  video.onwaiting = () => spinner.classList.add("show");
-  if (currentHls) { currentHls.destroy(); currentHls = null; }
-  if (Hls.isSupported() && url.includes(".m3u8")) {
-    currentHls = new Hls({ enableWorker: true });
-    currentHls.loadSource(url);
-    currentHls.attachMedia(video);
-    currentHls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
-  } else {
-    video.src = url;
-    video.play().catch(()=>{});
-  }
-}
-
-function zap(dir) {
-  if (!visibleList.length) return;
-  const next = (activeIdx + dir + visibleList.length) % visibleList.length;
-  openPlayer(next);
-}
-
-function nextStream() {
-  streamIdx = (streamIdx + 1) % activeStreams.length;
-  playStream(activeStreams[streamIdx]);
-  showHud();
-}
-
-function toggleFit() {
-  isFill = !isFill;
-  document.getElementById("video").classList.toggle("fill", isFill);
-  document.getElementById("fitBtn").textContent = isFill ? "Fill" : "Fit";
-  showHud();
-}
-
-function updateHudFav() {
-  if (!activeChannel) return;
-  const btn = document.getElementById("hudFavBtn");
-  const saved = isFav(activeChannel);
-  btn.textContent = saved ? "♥" : "♡";
-  btn.classList.toggle("active", saved);
-}
-function toggleCurrentFav() { if (activeChannel) toggleFav(activeChannel); showHud(); }
-
-function cycleSleep() {
-  const opts = [0, 15, 30, 60];
-  sleepMins = opts[(opts.indexOf(sleepMins) + 1) % opts.length];
-  clearTimeout(sleepTimer);
-  const btn = document.getElementById("sleepBtn");
-  btn.textContent = sleepMins ? `⏱ ${sleepMins}m` : "⏱ Off";
-  btn.classList.toggle("active", sleepMins > 0);
-  if (sleepMins > 0) sleepTimer = setTimeout(() => closePlayer(), sleepMins * 60000);
-  showHud();
-}
-
-window.closePlayer = function() {
-  const video = document.getElementById("video");
-  if (currentHls) { currentHls.destroy(); currentHls = null; }
-  video.pause(); video.removeAttribute("src"); video.load();
-  document.getElementById("spinner").classList.remove("show");
-  document.getElementById("playerOverlay").classList.remove("open");
-  if (window.AndroidBridge) window.AndroidBridge.exitFullscreen();
-  if (activeTab === "recent") render();
-};
-
-function showHud() {
-  const hud = document.getElementById("hud");
-  hud.classList.remove("hidden");
-  clearTimeout(hudTimer);
-  hudTimer = setTimeout(() => hud.classList.add("hidden"), 3500);
-}
-document.getElementById("playerOverlay").onclick = (e) => {
-  if (e.target.tagName !== "BUTTON") showHud();
-};
-
-loadCountry(countrySel.value);
-</script>
-</body>
-</html>
-[streamIdx]);
-  showHud();
-}
-
-window.closePlayer = function() {
-  const video = document.getElementById("video");
-  if (currentHls) { currentHls.destroy(); currentHls = null; }
-  video.pause(); video.removeAttribute("src"); video.load();
-  document.getElementById("playerOverlay").classList.remove("open");
-  if (window.AndroidBridge) window.AndroidBridge.exitFullscreen();
-};
-
-function showHud() {
-  const hud = document.getElementById("hud");
-  hud.classList.remove("hidden");
-  clearTimeout(hudTimer);
-  hudTimer = setTimeout(() => hud.classList.add("hidden"), 3500);
-}
-document.getElementById("playerOverlay").onclick = (e) => {
-  if (e.target.tagName !== "BUTTON") showHud();
-};
-
-loadCountry(countrySel.value);
-</script>
+<script src="app.js"></script>
 </body>
 </html>
