@@ -9,10 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: offair-debug-keystore-v1
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -24,6 +20,16 @@ jobs:
         run: |
           SETTINGS_FILE=$(find . -name "settings.gradle" | head -n 1)
           BUILD_DIR=$(dirname "$SETTINGS_FILE")
+          SRC_MAIN=$(find . -path "*/src/main" -type d | head -n 1)
+          LOGO_FILE=$(find . -name "ic_launcher.png" | head -n 1)
+
+          if [ -n "$LOGO_FILE" ] && [ -n "$SRC_MAIN" ]; then
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p "$SRC_MAIN/res/$dir"
+              cp "$LOGO_FILE" "$SRC_MAIN/res/$dir/ic_launcher.png"
+            done
+          fi
+
           cd "$BUILD_DIR"
           gradle assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/OffAir.apk"
